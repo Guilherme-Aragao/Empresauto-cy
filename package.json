@@ -1,5 +1,9 @@
 {
   "devDependencies": {
-    "cypress": "^15.5.0"
+    "cypress": "^15.5.0",
+    "cypress-file-upload": "^5.0.8"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^10.1.0"
   }
 }
