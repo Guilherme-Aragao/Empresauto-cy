@@ -818,42 +818,52 @@ Cypress.Commands.add('cancelarDocumento', () => {
 /**
  * Comando para verificar documento na lista
  */
-Cypress.Commands.add('contarDocumentosPorPlacaTipo', (placa, tipoDocumento, opcoes = {}) => {
-  cy.log(`**Contando documentos para ${placa}${tipoDocumento ? ` - ${tipoDocumento}` : ''}**`);
-  const { usarFiltro = true } = opcoes;
+/**
+ * ====================================
+ * COMANDOS PARA CONTAGEM DE DOCUMENTOS
+ * ====================================
+ */
+
+/**
+ * Comando para contar documentos por placa e tipo
+ */
+Cypress.Commands.add('contarDocumentosPorPlacaTipo', (placa, tipoDocumento, options = {}) => {
+  const { usarFiltro = true } = options;
   
-  if (usarFiltro && placa) {
-    cy.get('input#search', { timeout: 10000 })
+  cy.log(`**Contando documentos para ${placa}${tipoDocumento ? ` - ${tipoDocumento}` : ''}**`);
+  
+  if (usarFiltro) {
+    // Limpar filtro e buscar
+    cy.get('input#search')
       .should('be.visible')
       .clear({ force: true })
       .type(placa, { delay: 0, force: true })
       .blur();
+    
     cy.wait(1200);
-  } else {
-    cy.wait(500);
   }
   
-  return cy.get('table tbody', { timeout: 10000 }).should('be.visible').then(($tbody) => {
-    const matching = Cypress.$.makeArray($tbody.find('tr')).filter((row) => {
-      const $cells = Cypress.$(row).find('td');
-      const placaTexto = $cells.eq(0).text().trim();
-      const tipoTexto = $cells.eq(5).text().trim();
-      if (placaTexto !== placa) {
-        return false;
-      }
-      if (!tipoDocumento) {
-        return true;
-      }
-      return tipoTexto.includes(tipoDocumento);
+  return cy.get('table tbody')
+    .should('be.visible')
+    .then($tbody => {
+      const linhas = $tbody.find('tr:not(.p-datatable-emptymessage)');
+      
+      let contagem = 0;
+      
+      linhas.each((index, linha) => {
+        const textoLinha = Cypress.$(linha).text();
+        
+        const contemPlaca = textoLinha.includes(placa);
+        const contemTipo = tipoDocumento ? textoLinha.includes(tipoDocumento) : true;
+        
+        if (contemPlaca && contemTipo) {
+          contagem++;
+        }
+      });
+      
+      cy.log(`Documentos encontrados: ${contagem}`);
+      return contagem;
     });
-    
-    const total = matching.length;
-    Cypress.log({
-      name: 'doc-count',
-      message: `${placa}${tipoDocumento ? ` - ${tipoDocumento}` : ''}: ${total}`
-    });
-    return total;
-  });
 });
 
 /**
